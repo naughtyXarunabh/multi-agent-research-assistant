@@ -1,0 +1,41 @@
+version: "3.8"
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=5m
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - app_data:/app/data
+      - chroma_data:/app/chroma_db
+      - upload_data:/app/uploads
+      - ./knowledge:/app/knowledge
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - AUTH_ENABLED=false
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  app_data:
+  chroma_data:
+  upload_data:
